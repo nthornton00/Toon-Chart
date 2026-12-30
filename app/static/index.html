@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toon Chart</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-theme="comic">
+<header class="panel">
+  <svg class="mascot" width="56" height="56" viewBox="0 0 64 64" aria-hidden="true">
+    <g stroke="#0b0b0b" stroke-width="3" stroke-linejoin="round">
+      <path d="M23 47 L27 63 L32 54 L37 62 L42 47 Z" fill="#ff3b1f"/>
+      <path d="M32 2 C50 16 49 34 43 49 L21 49 C15 34 14 16 32 2 Z" fill="#fff"/>
+      <path d="M19 32 L5 52 L22 47 Z M45 32 L59 52 L42 47 Z" fill="#00c2e0"/>
+    </g>
+    <path d="M18 18 L46 21 L45 29 L17 26 Z" fill="#0b0b0b"/>
+    <circle cx="26" cy="23" r="3" fill="#ffd400"/><circle cx="39" cy="25" r="3" fill="#ffd400"/>
+    <path d="M25 37 Q32 44 40 37" fill="none" stroke="#0b0b0b" stroke-width="3" stroke-linecap="round"/>
+  </svg>
+  <h1>Toon Chart</h1>
+  <div class="search">
+    <input id="coin" type="search" placeholder="Search coins" aria-label="Search coins" autocomplete="off">
+    <ul id="results" hidden></ul>
+  </div>
+  <button id="watch" type="button" aria-pressed="false">☆ Watch</button>
+  <label>Timeframe <select id="interval"></select></label>
+  <label>Style <select id="theme">
+    <option value="comic">Comic</option>
+    <option value="classic">Classic</option>
+    <option value="ink">Ink Blast</option>
+  </select></label>
+</header>
+
+<div id="account" hidden>
+  <form id="signin">
+    <input id="email" type="email" placeholder="Email" aria-label="Email" autocomplete="email" required>
+    <input id="password" type="password" placeholder="Password (8+ characters)" aria-label="Password" autocomplete="current-password" minlength="8" required>
+    <button type="submit">Sign in</button>
+    <button type="button" id="register">Create account</button>
+  </form>
+  <div id="signedin" hidden><span id="who"></span> <button type="button" id="signout">Sign out</button></div>
+  <span id="syncstatus" role="status"></span>
+</div>
+
+<div id="lists" role="group" aria-label="Watch lists">
+  <span id="tabs"></span>
+  <button id="newlist" type="button">+ New list</button>
+  <input id="listname" aria-label="Rename this watch list" maxlength="20">
+  <button id="deletelist" type="button">Delete list</button>
+</div>
+<nav id="watchlist" aria-label="Coins in this watch list"></nav>
+
+<div id="tools" role="group" aria-label="Drawing tools">
+  <button type="button" data-tool="move" aria-pressed="true">Move</button>
+  <button type="button" data-tool="trend" aria-pressed="false">Trend line</button>
+  <button type="button" data-tool="free" aria-pressed="false">Freehand</button>
+  <button type="button" data-tool="text" aria-pressed="false" title="Click the chart to write a note">Text</button>
+  <button type="button" data-tool="measure" aria-pressed="false">Measure</button>
+  <button type="button" id="magnet" aria-pressed="false" title="Snap to the candle under the cursor">Magnet</button>
+  <button type="button" data-tool="erase" aria-pressed="false">Eraser</button>
+  <button type="button" id="undo" title="Ctrl+Z or Cmd+Z">Undo</button>
+  <button type="button" id="clear">Clear drawings</button>
+</div>
+
+<div id="toggles" role="group" aria-label="Indicators"></div>
+
+<main class="panel">
+  <div id="stickers" hidden><button id="burst" type="button" aria-expanded="false" aria-controls="why" title="What does this mean?"><b></b></button><span id="bubble"></span></div>
+  <p id="why" role="status" hidden></p>
+  <p id="status" role="status">Loading…</p>
+      <a id="capsource" href="https://www.coingecko.com" target="_blank" rel="noopener" hidden>Market cap from CoinGecko</a>
+      <a id="fngsource" href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener" hidden>Fear &amp; Greed Index from alternative.me</a>
+  <div id="chart"></div>
+</main>
+
+<script src="/static/vendor/lightweight-charts.standalone.production.js"></script>
+<script src="/static/drawings.js"></script>
+<script src="/static/zoom.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/account.js"></script>
+</body>
+</html>
