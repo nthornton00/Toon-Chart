@@ -275,6 +275,101 @@ window.createDrawings = function ({ chart, getSeries, getCandles, getSymbol, loa
     }],
   };
 
+  // Ink Blast: the newest candle catches fire once it is up 2% or more from its
+  // own open. It goes out when the candle closes, and the next one starts cold.
+  const FIRE_AT = 0.02;
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let burning = false;
+  let flameOn = true;              // the Flame button
+
+  function hotCandle() {
+    const c = getCandles();
+    if (!flameOn || theme !== "ink" || !getSeries() || !c || c.length < 2) return null;
+    const last = c[c.length - 1];
+    const closes = last.time + (last.time - c[c.length - 2].time);
+    if (Date.now() / 1000 >= closes) return null;
+    return (last.close - last.open) / last.open >= FIRE_AT ? last : null;
+  }
+
+  // Painted underneath every candle, so the flame can never cover a neighbour.
+  function paintFire(ctx) {
+    const candle = hotCandle();
+    burning = Boolean(candle);
+    if (!candle) return;
+    const { zero, width: spacing } = xScale();
+    const x = zero + (getCandles().length - 1) * spacing;
+    const top = getSeries().priceToCoordinate(candle.close);
+    const bottom = getSeries().priceToCoordinate(candle.open);
+    const half = Math.max(1, spacing * 0.39);
+    const wide = half + Math.min(9, Math.max(4, spacing * 0.19)); // hugs the body
+    const u = Math.min(1.5, wide / 13.4);
+    const base = bottom + 8 * u, tall = base - top;
+    const phase = still.matches ? 0 : performance.now() / 110;
+    const wave = (n) => (still.matches ? 0 : Math.sin(phase * 1.7 + n * 2.1));
+
+    // One flame outline. k narrows it, up is how far the tips rise above the price.
+    function flame(k, up, lift) {
+      const path = new Path2D();
+      const X = (dx) => x + dx * k, Y = (v) => base - lift - v;
+      const curve = (a, b, d, e) => path.quadraticCurveTo(X(a), Y(b), X(d), Y(e));
+      const w = wide, h = tall, lick = (n) => up * (1 + 0.16 * wave(n)), sway = (n) => w * 0.08 * wave(n);
+      path.moveTo(X(0), Y(0));
+      curve(-w, 0, -w, h * 0.17);
+      curve(-w, h * 0.3, -w * 0.95 + sway(1), h * 0.44);
+      curve(-w * 0.9, h * 0.36, -w * 0.72, h * 0.34);
+      curve(-w * 1.05, h * 0.55, -w, h * 0.72);
+      curve(-w * 0.9, h * 0.64, -w * 0.74, h * 0.66);
+      curve(-w * 1.05, h * 0.9, -w * 0.92 + sway(2), h + lick(2) * 0.62);
+      curve(-w * 0.75, h + up * 0.2, -w * 0.36, h + up * 0.22);
+      curve(-w * 0.55, h + up * 0.7, w * 0.14 + sway(3) * 2, h + lick(3));
+      curve(-w * 0.04, h + up * 0.55, w * 0.42, h + up * 0.28);
+      curve(w * 0.8, h + up * 0.34, w * 0.9 + sway(4), h + lick(4) * 0.72);
+      curve(w * 1.08, h * 0.92, w, h * 0.76);
+      curve(w * 0.9, h * 0.7, w * 0.74, h * 0.7);
+      curve(w * 1.04, h * 0.6, w + sway(5) * 0.5, h * 0.46);
+      curve(w * 0.96, h * 0.54, w * 0.74, h * 0.5);
+      curve(w, h * 0.36, w, h * 0.2);
+      curve(w, 0, 0, 0);
+      path.closePath();
+      return path;
+    }
+
+    ctx.save();
+    ctx.strokeStyle = "#000";
+    ctx.lineWidth = 2;
+    const outer = flame(1, 30 * u, 0);
+    ctx.fillStyle = "#ff2d00";
+    ctx.fill(outer);
+    ctx.stroke(outer);
+    ctx.fillStyle = "#ff9500";
+    ctx.fill(flame(0.88, 20 * u, 1));
+    ctx.fillStyle = "#fff200";
+    ctx.fill(flame(0.77, 11 * u, 2));
+    ctx.lineWidth = 1.5;
+    [[-9, 28, 2.6], [9, 33, 2.2], [-2, 38, 1.6]].forEach(([dx, v, r], n) => {
+      const sx = x + dx * u, sy = base - tall - (v + 3 * wave(n + 6)) * u, size = r * u;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - size * 1.8);
+      ctx.lineTo(sx + size, sy);
+      ctx.lineTo(sx, sy + size);
+      ctx.lineTo(sx - size, sy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+  const firePrimitive = {
+    paneViews: () => [{
+      zOrder: () => "bottom",
+      renderer: () => ({ draw: (target) => target.useMediaCoordinateSpace(({ context }) => paintFire(context)) }),
+    }],
+  };
+  // Repaint while something is alight, to make it flicker.
+  setInterval(() => {
+    if (burning && !document.hidden && !still.matches) requestUpdate();
+  }, 110);
+
   // A Lightweight Charts "primitive": the chart calls draw() whenever it repaints.
   const primitive = {
     attached: (params) => { requestUpdate = params.requestUpdate; },
@@ -386,11 +481,13 @@ window.createDrawings = function ({ chart, getSeries, getCandles, getSymbol, loa
 
   return {
     attach: () => {
+      getSeries().attachPrimitive(firePrimitive);
       getSeries().attachPrimitive(candlePrimitive);
       getSeries().attachPrimitive(primitive);
     },
     setMagnet: (on) => { magnet = on; },
-    setTheme: (name) => { theme = name; requestUpdate(); },
+    setFlame: (on) => { flameOn = on; requestUpdate(); },
+    setTheme: (name) => { theme = name; burning = false; requestUpdate(); },
     setTool(name) {
       editor?.close(true);
       tool = name;

@@ -26,6 +26,11 @@ Locally, accounts are stored in a `charter.db` SQLite file, so nothing extra is 
 
 Ctrl+Z (Cmd+Z on a Mac) does the same as the Undo button.
 
+## Candle readout
+
+Hover over a candle to see its open, high, low, close and percentage change
+from the previous close in the top-left of the chart, dressed to match the style. Off the chart it shows the newest candle.
+
 ## Magnet
 
 Off by default, so the crosshair moves freely. With Magnet on, hover anywhere
@@ -53,6 +58,12 @@ Flow (20), RSI (14) and Stochastic RSI (14, 14, 3, 3).
 
 The Style menu switches between Comic, Classic and Ink Blast. A new visit opens in
 Comic; refreshing the page keeps the style you are on.
+
+In Ink Blast the newest candle catches fire once it is up 2% or more from its
+own open. The flame goes out when the candle closes, and the next candle starts
+without one. This follows the timeframe on screen, so it can differ from the
+PUMP burst, which always measures the last 24 hours. The Flame button, shown in
+Ink Blast, switches it off; the choice is remembered.
 
 ## History
 

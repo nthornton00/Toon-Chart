@@ -59,6 +59,7 @@ const state = {
   lists: saved.lists?.length ? saved.lists : [{ name: "Favorites", coins: saved.watch || [] }],
   list: saved.list || 0,
   magnet: saved.magnet === true,
+  flame: saved.flame !== false, // on unless switched off
 };
 state.lists = state.lists.slice(0, 5);
 state.list = Math.min(state.list, state.lists.length - 1);
@@ -288,6 +289,47 @@ function points(key) {
   });
 }
 
+// Open, high, low, close and % change of the candle under the mouse, or of the
+// newest candle when the mouse is off the chart.
+const legend = document.createElement("div");
+legend.id = "ohlc";
+let hovered = null; // time of the candle under the mouse
+
+function showLegend() {
+  const candles = data?.candles;
+  legend.hidden = !candles;
+  if (!candles) return;
+  let i = hovered === null ? -1 : candles.findIndex((c) => c.time === hovered);
+  if (i < 0) i = candles.length - 1;
+  const c = candles[i];
+  const way = c.close >= c.open ? "up" : "down";
+  // Measured from the previous close, as TradingView does; the very first candle has none.
+  const before = i ? candles[i - 1].close : c.open;
+  const change = ((c.close - before) / before) * 100;
+  const digits = priceFormat(candles.at(-1).close).precision;
+  const number = (value) => value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const part = (label, text, colour = way) => {
+    const span = document.createElement("span");
+    const name = document.createElement("b");
+    name.textContent = label;
+    const value = document.createElement("span");
+    value.className = colour;
+    value.textContent = text;
+    if (label) span.append(name);
+    span.append(value);
+    return span;
+  };
+  legend.replaceChildren(
+    part("O", number(c.open)), part("H", number(c.high)), part("L", number(c.low)), part("C", number(c.close)),
+    part("", `${change < 0 ? "" : "+"}${change.toFixed(2)}%`, change < 0 ? "down" : "up"),
+  );
+}
+
+chart.subscribeCrosshairMove((event) => {
+  hovered = event.point && event.time !== undefined ? event.time : null;
+  showLegend();
+});
+
 // Rebuild all series. Called when the theme or the set of indicators changes.
 function draw() {
   const t = theme();
@@ -300,6 +342,8 @@ function draw() {
     layout: { background: { color: t.bg }, textColor: t.text, fontSize: 14 },
     grid: { vertLines: { color: t.grid }, horzLines: { color: t.grid } },
   });
+  $("chart").append(legend);
+  showLegend();
   if (!data) return;
 
   candleSeries = chart.addSeries(CandlestickSeries, {
@@ -364,6 +408,7 @@ function join(head, keep, tail, more) {
 
 function setAll() {
   candleSeries.setData(data.candles);
+  showLegend();
   Object.entries(lines).forEach(([name, series]) => series.setData(points(name)));
 }
 
@@ -520,6 +565,9 @@ async function refresh({ reset = false } = {}) {
 function applyTheme() {
   document.body.dataset.theme = state.theme;
   drawings.setTheme(state.theme);
+  drawings.setFlame(state.flame);
+  $("flame").hidden = state.theme !== "ink";
+  $("flame").setAttribute("aria-pressed", state.flame);
   document.querySelector("h1").textContent = state.theme === "classic" ? "Toon Chart Classic" : "Toon Chart";
   $("theme").value = state.theme;
   for (const toggle of TOGGLES) {
@@ -578,6 +626,12 @@ async function start() {
   buildToggles();
   applyTheme();
   applyMagnet();
+  $("flame").addEventListener("click", () => {
+    state.flame = !state.flame;
+    persist();
+    drawings.setFlame(state.flame);
+    $("flame").setAttribute("aria-pressed", state.flame);
+  });
   $("magnet").addEventListener("click", () => {
     state.magnet = !state.magnet;
     persist();
