@@ -73,6 +73,14 @@ The status line shows the coin's market cap from
 [CoinGecko](https://www.coingecko.com), since Binance's public data has none.
 It is cached for 10 minutes and left out when unavailable.
 
+## API limits
+
+Binance limits requests per IP address. Candles are cached for 5 seconds and
+watch list prices for 10, in the server's memory, so visitors share them. If
+Binance answers 429 or 418, nothing more is sent until its `Retry-After` time has
+passed: saved prices are shown and charts fall back to Kraken. With several
+servers, the cache would move to something shared such as Redis.
+
 ## Settings
 
 - `COINGECKO_API_KEY`: optional free demo key, if market cap often goes missing

@@ -7,7 +7,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import accounts, binance, coingecko, db, feargreed, indicators, market
+from . import accounts, binance, coingecko, db, feargreed, indicators, market, prices
 from .errors import DataError
 
 STATIC = Path(__file__).parent / "static"
@@ -129,13 +129,13 @@ async def names():
 
 
 @app.get("/api/prices")
-async def prices(symbols: str):
+async def watch_prices(symbols: str):
     wanted = list(dict.fromkeys(symbols.split(",")))
     known = set(await known_symbols())
     if len(wanted) > MAX_WATCHED or any(s not in known for s in wanted):
         raise HTTPException(400, "Unknown coin")
     try:
-        return {"prices": await binance.get_prices(wanted)}
+        return {"prices": await prices.get_prices(wanted)}
     except DataError:
         raise HTTPException(502, "Could not load prices")
 
