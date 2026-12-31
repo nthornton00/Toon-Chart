@@ -27,9 +27,8 @@ window.smoothZoom = function (chart, getCount) {
   }
 
   element.addEventListener("wheel", (event) => {
-    // Sideways swipes still scroll, and drawing tools keep the chart still.
+    // Sideways swipes still scroll.
     if (!event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
-    if (chart.options().handleScroll.pressedMouseMove === false) return;
     const scale = chart.timeScale();
     const range = scale.getVisibleLogicalRange();
     if (!range) return;

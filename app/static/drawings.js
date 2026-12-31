@@ -418,7 +418,45 @@ window.createDrawings = function ({ chart, getSeries, getCandles, getSymbol, loa
     return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
   }
 
+  // With a drawing tool picked, a plain drag draws. Holding Space makes it move
+  // the chart instead, without leaving the tool.
+  let panning = false, over = false;
+
+  // Zooming works with every tool; only dragging inside the chart differs.
+  function applyControls() {
+    const drag = tool === "move" || panning;
+    chart.applyOptions({
+      handleScroll: { mouseWheel: true, pressedMouseMove: drag, horzTouchDrag: tool === "move", vertTouchDrag: tool === "move" },
+      // The wheel stays off here: zoom.js handles it.
+      handleScale: { mouseWheel: false, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: true },
+    });
+    element.style.cursor = panning ? "grab" : tool === "move" ? "" : tool === "text" ? "text" : "crosshair";
+    element.style.touchAction = tool === "move" ? "" : "none";
+  }
+  function setPanning(on) {
+    if (panning === on) return;
+    panning = on;
+    applyControls();
+  }
+  element.addEventListener("pointerenter", () => { over = true; });
+  element.addEventListener("pointerleave", () => { over = false; });
+  // Only with the mouse over the chart, so Space still works on buttons and in text.
+  document.addEventListener("keydown", (event) => {
+    if (event.code !== "Space" || tool === "move" || !over || event.target.matches("input, textarea")) return;
+    event.preventDefault();
+    setPanning(true);
+  });
+  document.addEventListener("keyup", (event) => {
+    if (event.code !== "Space" || !panning) return;
+    event.preventDefault();
+    setPanning(false);
+  });
+  window.addEventListener("blur", () => setPanning(false));
+
   element.addEventListener("pointerdown", (event) => {
+    // A second finger means a pinch zoom, not a drawing.
+    if (event.pointerType === "touch" && !event.isPrimary) { active = moving = null; requestUpdate(); return; }
+    if (panning) return;
     if (editor) { event.preventDefault(); editor.close(true); return; } // clicking away saves
     const p = pointer(event);
     if (tool === "move" || !getSeries() || !getCandles() || !inPricePane(p) || event.button !== 0) return;
@@ -493,14 +531,8 @@ window.createDrawings = function ({ chart, getSeries, getCandles, getSymbol, loa
       tool = name;
       active = measure = null;
       requestUpdate();
-      const still = name === "move";
-      chart.applyOptions({
-        handleScroll: { mouseWheel: still, pressedMouseMove: still, horzTouchDrag: still, vertTouchDrag: still },
-        // The wheel stays off here: zoom.js handles it.
-        handleScale: { mouseWheel: false, pinch: still, axisPressedMouseMove: still, axisDoubleClickReset: still },
-      });
-      element.style.cursor = still ? "" : name === "text" ? "text" : "crosshair";
-      element.style.touchAction = still ? "" : "none";
+      panning = false;
+      applyControls();
     },
     undo() {
       if (!history.length) return;

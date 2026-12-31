@@ -31,6 +31,12 @@ Ctrl+Z (Cmd+Z on a Mac) does the same as the Undo button.
 Hover over a candle to see its open, high, low, close and percentage change
 from the previous close in the top-left of the chart, dressed to match the style. Off the chart it shows the newest candle.
 
+## Moving and zooming
+
+The scroll wheel (or a pinch) zooms with any tool picked, and dragging the price
+or time scale stretches it. With a drawing tool picked, a drag draws; hold Space
+and drag to move the chart without switching back to Move.
+
 ## Magnet
 
 Off by default, so the crosshair moves freely. With Magnet on, hover anywhere
